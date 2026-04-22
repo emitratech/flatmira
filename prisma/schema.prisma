@@ -1,0 +1,326 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Owner {
+  id            String      @id @default(cuid())
+  clerkUserId   String      @unique
+  name          String
+  email         String      @unique
+  phone         String
+  businessName  String?
+  bankAccountId String?     // PhonePe payout destination — registered bank
+  buildings     Building[]
+  flats         Flat[]
+  employees     Employee[]
+  expenses      Expense[]
+  createdAt     DateTime    @default(now())
+}
+
+model Employee {
+  id          String             @id @default(cuid())
+  clerkUserId String             @unique
+  ownerId     String
+  owner       Owner              @relation(fields: [ownerId], references: [id])
+  name        String
+  email       String
+  phone       String
+  role        EmployeeRole       @default(MANAGER)
+  buildings   EmployeeBuilding[]
+  createdAt   DateTime           @default(now())
+}
+
+enum EmployeeRole {
+  MANAGER
+  VIEWER
+}
+
+model EmployeeBuilding {
+  employeeId  String
+  buildingId  String
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  building    Building @relation(fields: [buildingId], references: [id])
+  @@id([employeeId, buildingId])
+}
+
+model Building {
+  id          String             @id @default(cuid())
+  ownerId     String
+  owner       Owner              @relation(fields: [ownerId], references: [id])
+  name        String
+  address     String
+  city        String
+  state       String
+  pincode     String
+  totalFloors Int?
+  flats       Flat[]
+  expenses    Expense[]
+  employees   EmployeeBuilding[]
+  createdAt   DateTime           @default(now())
+}
+
+model Flat {
+  id            String         @id @default(cuid())
+  ownerId       String
+  owner         Owner          @relation(fields: [ownerId], references: [id])
+  buildingId    String?
+  building      Building?      @relation(fields: [buildingId], references: [id])
+  flatNumber    String
+  floor         Int?
+  slug          String         @unique  // used in QR URL: /flat/[slug]
+  qrCodeUrl     String?                 // DO Spaces URL
+  status        FlatStatus     @default(VACANT)
+  rentAmount    Int                     // paise
+  depositAmount Int            @default(0)
+  area          Float?                  // sq ft
+  leases        Lease[]
+  bills         Bill[]
+  meterReadings MeterReading[]
+  issues        Issue[]
+  expenses      Expense[]
+  createdAt     DateTime       @default(now())
+}
+
+enum FlatStatus {
+  VACANT
+  BOOKED
+  OCCUPIED
+  MAINTENANCE
+}
+
+model Tenant {
+  id               String             @id @default(cuid())
+  name             String
+  phone            String             @unique
+  email            String?
+  aadhaarNumber    String?
+  panNumber        String?
+  aadhaarDocUrl    String?            // DO Spaces
+  panDocUrl        String?            // DO Spaces
+  photoUrl         String?            // DO Spaces
+  emergencyContact String?
+  leases           Lease[]
+  issues           Issue[]
+  payments         Payment[]
+  otpSessions      TenantOTPSession[]
+  createdAt        DateTime           @default(now())
+}
+
+model TenantOTPSession {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  otp       String   // hashed before storage
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Lease {
+  id                       String            @id @default(cuid())
+  flatId                   String
+  flat                     Flat              @relation(fields: [flatId], references: [id])
+  tenantId                 String
+  tenant                   Tenant            @relation(fields: [tenantId], references: [id])
+  startDate                DateTime
+  endDate                  DateTime?
+  rentAmount               Int               // paise — may differ from flat default
+  depositAmount            Int
+  status                   LeaseStatus       @default(ACTIVE)
+  agreementUrl             String?           // Surepass-generated PDF on DO Spaces
+  agreementStatus          AgreementStatus   @default(PENDING)
+  policeVerificationStatus PoliceVerifStatus @default(PENDING)
+  bills                    Bill[]
+  payments                 Payment[]
+  createdAt                DateTime          @default(now())
+}
+
+enum LeaseStatus {
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+enum AgreementStatus {
+  PENDING
+  GENERATED
+  SIGNED
+}
+
+enum PoliceVerifStatus {
+  PENDING
+  SUBMITTED
+  VERIFIED
+}
+
+model Bill {
+  id                String        @id @default(cuid())
+  flatId            String
+  flat              Flat          @relation(fields: [flatId], references: [id])
+  leaseId           String
+  lease             Lease         @relation(fields: [leaseId], references: [id])
+  billNumber        String        @unique    // auto-generated: FM-2026-04-0001
+  billMonth         String                   // "2026-04"
+  dueDate           DateTime
+  status            BillStatus    @default(UNPAID)
+
+  // Rent component
+  rentAmount        Int
+
+  // Electricity component
+  prevReading       Int?
+  currReading       Int?
+  unitsUsed         Int?          // computed: currReading - prevReading
+  ratePerUnit       Int?          // paise per unit
+  electricityAmount Int           @default(0)
+
+  // Maintenance component
+  maintenanceAmount Int           @default(0)
+
+  // Any other line items
+  otherCharges      Int           @default(0)
+
+  // Total = rent + electricity + maintenance + other
+  totalAmount       Int
+
+  payments          Payment[]
+  lineItems         BillLineItem[]
+  createdAt         DateTime      @default(now())
+}
+
+model BillLineItem {
+  id     String @id @default(cuid())
+  billId String
+  bill   Bill   @relation(fields: [billId], references: [id])
+  label  String // "Water charges", "Parking", etc.
+  amount Int    // paise
+}
+
+enum BillStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
+
+model MeterReading {
+  id          String   @id @default(cuid())
+  flatId      String
+  flat        Flat     @relation(fields: [flatId], references: [id])
+  reading     Int
+  readingDate DateTime
+  recordedBy  String   // employeeId or ownerId
+  imageUrl    String?  // meter photo — DO Spaces
+  synced      Boolean  @default(true) // false = came from offline IndexedDB queue
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  billId           String?
+  bill             Bill?         @relation(fields: [billId], references: [id])
+  leaseId          String
+  lease            Lease         @relation(fields: [leaseId], references: [id])
+  tenantId         String
+  tenant           Tenant        @relation(fields: [tenantId], references: [id])
+  amount           Int           // paise
+  mode             PaymentMode
+  status           PaymentStatus @default(PENDING)
+  phonepeOrderId   String?
+  phonepePaymentId String?
+  paidAt           DateTime?
+  receiptUrl       String?       // DO Spaces
+  notes            String?
+  createdAt        DateTime      @default(now())
+}
+
+enum PaymentMode {
+  UPI
+  CASH
+  BANK_TRANSFER
+  PHONEPE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+model Issue {
+  id           String        @id @default(cuid())
+  flatId       String
+  flat         Flat          @relation(fields: [flatId], references: [id])
+  tenantId     String?
+  tenant       Tenant?       @relation(fields: [tenantId], references: [id])
+  raisedById   String        // tenantId, employeeId, or ownerId
+  raisedByType RaisedByType
+  assignedToId String?       // employeeId
+  title        String
+  description  String
+  priority     IssuePriority @default(NORMAL)
+  status       IssueStatus   @default(OPEN)
+  resolvedAt   DateTime?
+  images       String[]      // DO Spaces URLs
+  comments     IssueComment[]
+  createdAt    DateTime      @default(now())
+}
+
+model IssueComment {
+  id         String       @id @default(cuid())
+  issueId    String
+  issue      Issue        @relation(fields: [issueId], references: [id])
+  authorId   String
+  authorType RaisedByType
+  text       String
+  createdAt  DateTime     @default(now())
+}
+
+enum RaisedByType {
+  TENANT
+  EMPLOYEE
+  OWNER
+}
+
+enum IssuePriority {
+  URGENT
+  NORMAL
+}
+
+enum IssueStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model Expense {
+  id          String       @id @default(cuid())
+  ownerId     String
+  owner       Owner        @relation(fields: [ownerId], references: [id])
+  buildingId  String?
+  building    Building?    @relation(fields: [buildingId], references: [id])
+  flatId      String?
+  flat        Flat?        @relation(fields: [flatId], references: [id])
+  level       ExpenseLevel
+  category    String       // "Plumbing", "Electrical", "Admin", "Cleaning", etc.
+  description String
+  amount      Int          // paise
+  receiptUrl  String?      // DO Spaces
+  expenseDate DateTime
+  recordedBy  String       // ownerId or employeeId
+  createdAt   DateTime     @default(now())
+}
+
+enum ExpenseLevel {
+  FLAT
+  BUILDING
+  GENERAL
+}

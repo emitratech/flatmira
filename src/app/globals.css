@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #faf9f6;
+  --color-surface: #ffffff;
+  --color-off-black: #111111;
+  --color-border: #dedbd6;
+  --color-muted: #7b7b78;
+
+  --color-brand: #4338CA;
+  --color-brand-light: #EEF2FF;
+  --color-brand-dark: #3730A3;
+
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #2563eb;
+}
+
+@layer base {
+  :root {
+    --background: var(--color-bg);
+    --foreground: var(--color-off-black);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer components {
+  /* Typography Scale */
+  .text-display-hero {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1.00;
+    letter-spacing: -2px;
+  }
+
+  .text-page-heading {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.00;
+    letter-spacing: -1.2px;
+  }
+
+  .text-section-heading {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.00;
+    letter-spacing: -0.8px;
+  }
+
+  .text-card-title {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.00;
+    letter-spacing: -0.4px;
+  }
+
+  .text-body-emphasis {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.50;
+  }
+
+  .text-body {
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.50;
+  }
+
+  .text-small {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.40;
+  }
+
+  .text-mono-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.00;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+
+  /* Interactive Elements */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px; /* Essential sharp corners */
+    font-size: 15px;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    background-color: var(--color-off-black);
+    color: var(--color-surface);
+    padding: 10px 18px;
+    border: 1px solid var(--color-off-black);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-surface);
+    color: var(--color-off-black);
+    transform: scale(1.05);
+  }
+
+  .btn-primary:active {
+    background-color: var(--color-brand);
+    color: var(--color-surface);
+    border-color: var(--color-brand);
+    transform: scale(0.95);
+  }
+
+  .btn-brand {
+    background-color: var(--color-brand);
+    color: var(--color-surface);
+    padding: 10px 18px;
+    border: 1px solid var(--color-brand);
+  }
+
+  .btn-brand:hover {
+    background-color: var(--color-brand-dark);
+    transform: scale(1.05);
+  }
+
+  .btn-brand:active {
+    transform: scale(0.95);
+  }
+
+  .btn-outlined {
+    background-color: transparent;
+    color: var(--color-off-black);
+    border: 1px solid var(--color-off-black);
+    padding: 10px 18px;
+  }
+
+  .btn-outlined:hover {
+    background-color: var(--color-bg);
+    transform: scale(1.05);
+  }
+
+  .btn-outlined:active {
+    transform: scale(0.95);
+  }
+
+  .card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    transition: border-color 0.2s ease;
+  }
+
+  .card-clickable:hover {
+    border-color: var(--color-brand);
+    cursor: pointer;
+  }
+
+  .badge {
+    border-radius: 100px;
+    padding: 3px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .badge-paid { background-color: #dcfce7; color: #16a34a; }
+  .badge-unpaid { background-color: #fef9c3; color: #854d0e; }
+  .badge-overdue { background-color: #fee2e2; color: #dc2626; }
+  .badge-vacant { background-color: #f4f4f5; color: #52525b; }
+  .badge-occupied { background-color: #eff6ff; color: #1d4ed8; }
+  .badge-urgent { background-color: #fee2e2; color: #dc2626; }
+  .badge-open { background-color: #f4f4f5; color: #52525b; }
+  .badge-resolved { background-color: #dcfce7; color: #16a34a; }
+}
